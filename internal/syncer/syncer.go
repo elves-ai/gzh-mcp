@@ -15,8 +15,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
-	"github.com/xiayuguo/gzh/internal/article"
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/article"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
 const (

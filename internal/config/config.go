@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
 // Profile stores credentials and optional proxy settings for one WeChat Official Account.

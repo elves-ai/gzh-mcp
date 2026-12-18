@@ -9,10 +9,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/xiayuguo/gzh/internal/article"
-	"github.com/xiayuguo/gzh/internal/config"
-	"github.com/xiayuguo/gzh/internal/syncer"
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/article"
+	"github.com/elves-ai/gzh-mcp/internal/config"
+	"github.com/elves-ai/gzh-mcp/internal/syncer"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
 const protocolVersion = "2025-03-26"
@@ -391,7 +391,7 @@ func (h *Handler) ServeStdio(ctx context.Context, in io.Reader, out io.Writer) e
 func (h *Handler) handle(ctx context.Context, req *rpcRequest) rpcResponse {
 	ver := h.Version
 	if ver == "" {
-		ver = "0.1.0"
+		ver = "1.0.1"
 	}
 	switch req.Method {
 	case "initialize":

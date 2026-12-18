@@ -7,6 +7,8 @@
 
 单文件、零运行时依赖的**微信公众号 CLI & MCP Server**（Go 实现）。
 
+> **项目来源与致谢**：`elves-ai/gzh-mcp` 基于 [xiayuguo/gzh](https://github.com/xiayuguo/gzh) 的源码继续开发，沿用原项目的 `gzh` 命令和 [MIT 许可证](LICENSE)。感谢原作者 [xiayuguo](https://github.com/xiayuguo) 和所有贡献者。本仓库在原有 CLI 和 MCP 服务的基础上，增加了 `draft.json` 图文包导入，并改进了凭证隔离和发布前检查。
+
 面向 AI Agent（Claude Code / Codex / Cursor）与极客创作者：一个 ~7 MB 二进制，覆盖微信公众号**草稿箱、素材管理、已发布文章、数据统计、留言互动、权限体检与配额查询**，内置原生零依赖 stdio MCP 服务与固定出口中转支持。
 
 ## 核心亮点
@@ -41,7 +43,7 @@
 
 ### 下载二进制（推荐）
 
-前往 [GitHub Releases](https://github.com/yangzhe1003/gzh-mcp/releases) 下载对应平台的压缩包（macOS / Linux 为 `.tar.gz`，Windows 为 `.zip`），解压后放入 `PATH`：
+前往 [GitHub Releases](https://github.com/elves-ai/gzh-mcp/releases) 下载对应平台的压缩包（macOS / Linux 为 `.tar.gz`，Windows 为 `.zip`），解压后放入 `PATH`：
 
 ```sh
 tar -xzf gzh_<版本>_darwin_arm64.tar.gz
@@ -51,10 +53,16 @@ gzh version
 
 > macOS 首次运行未签名的下载二进制，如被 Gatekeeper 拦截，执行 `xattr -d com.apple.quarantine ./gzh`。
 
+### 使用 Go 安装
+
+```sh
+go install github.com/elves-ai/gzh-mcp/cmd/gzh@v1.0.1
+```
+
 ### 从源码构建
 
 ```sh
-git clone https://github.com/yangzhe1003/gzh-mcp.git
+git clone https://github.com/elves-ai/gzh-mcp.git
 cd gzh-mcp
 make build        # 生成 ./gzh
 make install      # 安装到 $GOPATH/bin
@@ -271,13 +279,13 @@ cp -R skills/gzh ~/.claude/skills/gzh
 
 ## 发布（维护者）
 
-首次使用 fork 时，在 [Actions](https://github.com/yangzhe1003/gzh-mcp/actions) 确认工作流已启用。将工作流提交到默认分支后，可在 **release → Run workflow** 手动构建 `gzh-snapshot`，仅上传 Actions 产物，不创建 Release。
+首次使用本仓库时，在 [Actions](https://github.com/elves-ai/gzh-mcp/actions) 确认工作流已启用。将工作流提交到默认分支后，可在 **release → Run workflow** 手动构建 `gzh-snapshot`，仅上传 Actions 产物，不创建 Release。
 
 推送 `v` 开头的语义化版本标签时，[工作流](.github/workflows/release.yml) 先校验依赖、运行 `go vet` 和竞态测试，通过后按 [GoReleaser 配置](.goreleaser.yaml) 发布到本仓库。构建不需要微信凭证。确认当前提交是待发布版本后，只推送本次标签：
 
 ```sh
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin refs/tags/v0.1.0
+git tag -a v1.0.1 -m "Release v1.0.1"
+git push origin refs/tags/v1.0.1
 ```
 
 产物包括 macOS / Linux / Windows × amd64 / arm64 的 `.tar.gz` / `.zip`，以及 `checksums.txt`。

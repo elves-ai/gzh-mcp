@@ -1,4 +1,4 @@
-module github.com/xiayuguo/gzh
+module github.com/elves-ai/gzh-mcp
 
 go 1.26.3
 

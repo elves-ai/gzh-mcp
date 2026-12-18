@@ -10,15 +10,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/xiayuguo/gzh/internal/article"
-	"github.com/xiayuguo/gzh/internal/config"
-	"github.com/xiayuguo/gzh/internal/dotenv"
-	"github.com/xiayuguo/gzh/internal/mcp"
-	"github.com/xiayuguo/gzh/internal/syncer"
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/article"
+	"github.com/elves-ai/gzh-mcp/internal/config"
+	"github.com/elves-ai/gzh-mcp/internal/dotenv"
+	"github.com/elves-ai/gzh-mcp/internal/mcp"
+	"github.com/elves-ai/gzh-mcp/internal/syncer"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
-var version = "0.1.0"
+var version = "1.0.1"
 
 const usageText = `gzh — WeChat Official Account CLI & MCP Server
 

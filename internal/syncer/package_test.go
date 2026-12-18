@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/xiayuguo/gzh/internal/article"
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/article"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
 // Exercise the directory importer, real HTTP client and sync state together.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xiayuguo/gzh/internal/wechat"
+	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
 func TestReadDirGeekWechatConvention(t *testing.T) {
