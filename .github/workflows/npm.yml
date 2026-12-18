@@ -1,0 +1,108 @@
+name: npm
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/typescript-v2']
+    tags: ['v2.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22.18.0', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - name: Build and verify package name and release tag
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import pkg from './package.json' with {type:'json'};
+          assert.equal(pkg.name, '@elves-ai/gzh-mcp');
+          if (process.env.GITHUB_REF_TYPE === 'tag') {
+            assert.match(pkg.version, /^2\.\d+\.\d+$/);
+            assert.equal(process.env.GITHUB_REF_NAME, `v${pkg.version}`);
+          }
+          JS
+          npm pack
+      - run: npm run smoke -- ./*.tgz
+        env:
+          GZH_COMPARE_GO: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.node == '24'
+        with:
+          name: npm-package
+          path: '*.tgz'
+          if-no-files-found: error
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v2.') && github.repository == 'elves-ai/gzh-mcp'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Release verified tarball and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package="elves-ai-gzh-mcp-${GITHUB_REF_NAME#v}.tgz"
+          test -f "$package"
+          sha256sum "$package" > checksums.txt
+          cat > notes.md <<EOF
+          微信公众号 MCP 与 CLI，原生 TypeScript 实现。需要 Node.js ≥ 22.18.0，无需 Go。
+
+          - 无参数启动 stdio 服务；保留 21 个 MCP 工具及 CLI 子命令。
+          - 支持 Markdown、HTML 和手帐图文包，兼容 v1 草稿绑定。
+          - 凭证和中转地址按来源隔离。升级前请核对账号配置，首次推送前先预览。
+
+          下载下方安装包，核对 SHA-256 后在下载目录试用：
+
+              npx --offline --yes --package=./$package gzh version
+
+          [使用与迁移说明](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md) · 基于 [xiayuguo/gzh](https://github.com/xiayuguo/gzh) 重构，感谢原作者，保留 MIT 许可。
+          EOF
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md "$package" checksums.txt
+
+  publish:
+    needs: release
+    # npm requires an existing package before its GitHub trust can be established.
+    if: github.ref != 'refs/tags/v2.0.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - run: npm publish ./*.tgz --provenance --access public --ignore-scripts

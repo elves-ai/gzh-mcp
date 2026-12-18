@@ -4,3 +4,6 @@ dist/
 /gzh
 /gzh.exe
 *.test
+node_modules/
+coverage/
+*.tgz

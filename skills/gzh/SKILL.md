@@ -1,6 +1,6 @@
 ---
 name: gzh
-description: 通过 gzh 单文件 CLI 操作微信公众号官方 API，支持草稿箱读写删、素材管理、已发布文章、数据统计、留言互动与权限体检。
+description: 通过 gzh CLI 或原生 MCP 操作微信公众号官方 API，支持草稿箱读写删、素材管理、已发布文章、数据统计、留言互动与权限体检。
 ---
 
 使用已安装的 `gzh`（自动读取 `.env` 或 `~/.config/gzh/profiles.json`；多账号场景可用 `gzh profile list` 查看并通过 `--profile <name>` 切换）：
@@ -15,7 +15,8 @@ description: 通过 gzh 单文件 CLI 操作微信公众号官方 API，支持�
 工作流约束：
 
 - 首次接入或更换账号后，先 `gzh doctor` 确认权限；`publish` / `stats` / `comment` 可能因账号未认证而返回 `48001`。
-- 推送前先 `gzh draft preview --dir <目录>` 检查标题、正文与封面；目录模式下 `push` 只读取排版好的 HTML，编辑时保持 `article.md` 与 HTML 内容一致。
+- 推送前先 `gzh draft preview --dir <目录>` 检查标题、正文与封面；目录模式读取 `draft.json` 或排版好的 HTML，二者不能混用。编辑时保持 `article.md` 与 HTML 内容一致。
+- 工具可用不等于已获授权。上传、覆盖、发表、删除及回复均需用户明确指定目标和操作；不要用真实写操作做连通性测试。
 - 新稿用 `gzh draft push --dir <目录>`；后续修改沿用同一目录，工具会依据 `.wechat-draft.json` 原位更新。
 - 处理远端已有文章时先 `gzh draft list`，再按返回的 `id` / `index` 用 `gzh draft pull ... --dir <新目录>` 拉取到新目录编辑，不要直接覆盖原目录。
 - 删除草稿仅在用户明确要求时执行，必须传 `--title <首篇完整标题>`；多图文草稿需用户再次确认后加 `--all`。删除已发布文章必须显式指定 `--index` 或 `--all`。

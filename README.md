@@ -1,19 +1,19 @@
 <p align="center"><img src="assets/icon.svg" width="88" alt="gzh icon"></p>
 
-# gzh
+# gzh · 微信公众号 MCP 与 CLI
 
-[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](https://go.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-43853d)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-单文件、零运行时依赖的**微信公众号 CLI & MCP Server**（Go 实现）。
+**v2 是原生 TypeScript 实现。** 无参数启动 stdio MCP 服务，保留 `gzh mcp` 和 CLI 子命令。使用官方 MCP SDK，npm 包自带所需的 JavaScript 和三套排版主题，不调用 Go、不下载平台二进制。
 
 > **项目来源与致谢**：`elves-ai/gzh-mcp` 基于 [xiayuguo/gzh](https://github.com/xiayuguo/gzh) 的源码继续开发，沿用原项目的 `gzh` 命令和 [MIT 许可证](LICENSE)。感谢原作者 [xiayuguo](https://github.com/xiayuguo) 和所有贡献者。本仓库在原有 CLI 和 MCP 服务的基础上，增加了 `draft.json` 图文包导入，并改进了凭证隔离和发布前检查。
 
-面向 AI Agent（Claude Code / Codex / Cursor）与极客创作者：一个 ~7 MB 二进制，覆盖微信公众号**草稿箱、素材管理、已发布文章、数据统计、留言互动、权限体检与配额查询**，内置原生零依赖 stdio MCP 服务与固定出口中转支持。
+适用于 Claude Code、Codex、Cursor 等支持 stdio 的客户端。无需微信凭据即可发现工具、预览本地图文和渲染 Markdown。原 Go 实现见 [v1.0.2](https://github.com/elves-ai/gzh-mcp/releases/tag/v1.0.2)，本仓库的 `cmd/` 和 `internal/` 仅作 v1 维护和兼容性对照，不进入 npm 包。
 
 ## 核心亮点
 
-- **单文件二进制，开箱即用**：交叉编译支持 macOS / Linux / Windows，不依赖 Node.js 或 Python，MCP 冷启动毫秒级。
+- **MCP 优先**：同一个 npm 包提供 21 个工具及 CLI，共用参数校验与业务实现。
 - **6 大模块全覆盖**：
   - `gzh draft`：草稿箱预览、列表、读取、拉取、新建/原位更新、标题核对防误删；
   - `gzh material`：永久素材统计、列表、上传、正文图上传（`mmbiz.qpic.cn`）、删除；
@@ -31,7 +31,7 @@
 ## ⚠️ 未验证功能提示
 
 > [!WARNING]
-> 本项目目前只在一个**未认证个人订阅号**上做过真实联调。`publish`、`stats`、`comment` 尚未在真实认证号上验证；`draft push/delete`、`material upload/delete` 等写操作也主要以 Mock 单元测试覆盖。以上功能均按微信官方文档实现，但线上接口可能存在文档外差异。正式使用前，请先在测试号或认证号上小范围验证。
+> **v2 的自动测试仅使用本地临时文件和模拟微信接口。** 下表为 v1 的历史联调范围，不代表 v2 已获得真实账号权限。正式使用前先核对账号、IP 白名单和只读能力。上传、写入、删除、回复及发布均有真实副作用。
 
 | 状态 | 模块 / 命令 |
 |---|---|
@@ -41,36 +41,46 @@
 
 ## 安装
 
-### 下载二进制（推荐）
+### 从源码或本地 npm 包试用
 
-前往 [GitHub Releases](https://github.com/elves-ai/gzh-mcp/releases) 下载对应平台的压缩包（macOS / Linux 为 `.tar.gz`，Windows 为 `.zip`），解压后放入 `PATH`：
+需要 Node.js ≥ 22.18.0，推荐 Node.js 24 LTS。进入 v2 源码目录后执行：
 
 ```sh
-tar -xzf gzh_<版本>_darwin_arm64.tar.gz
-sudo mv gzh /usr/local/bin/
+npm ci --ignore-scripts
+npm run build
+node dist/index.js version
+node dist/index.js draft preview --dir ./post
+npm pack
+npx --offline --yes --package=./elves-ai-gzh-mcp-2.0.0.tgz gzh version
+```
+
+已有 `.tgz` 时可跳过构建，直接在包所在目录运行最后一条命令。MCP 客户端可用 `node` 加构建出的 `dist/index.js` **绝对路径**作为唯一参数。
+
+### 从 npm 安装（需先确认相应版本已发布）
+
+```sh
+npx -y @elves-ai/gzh-mcp@2.0.0         # 直接启动 stdio，等待客户端请求
+npm install -g @elves-ai/gzh-mcp@2.0.0  # 或安装 CLI
 gzh version
 ```
 
-> macOS 首次运行未签名的下载二进制，如被 Gatekeeper 拦截，执行 `xattr -d com.apple.quarantine ./gzh`。
+无需全局安装的 MCP 配置：
 
-### 使用 Go 安装
-
-```sh
-go install github.com/elves-ai/gzh-mcp/cmd/gzh@v1.0.2
+```json
+{
+  "mcpServers": {
+    "gzh": { "command": "npx", "args": ["-y", "@elves-ai/gzh-mcp@2.0.0"] }
+  }
+}
 ```
 
-### 从源码构建
+### 从 v1 升级
 
-```sh
-git clone https://github.com/elves-ai/gzh-mcp.git
-cd gzh-mcp
-make build        # 生成 ./gzh
-make install      # 安装到 $GOPATH/bin
-```
+保留原账号配置和 `.wechat-draft.json`。目录模式不得另传 `id` 或 `index`，单文件更新则必须明确给出 `id`。主题 CSS 沿用 v1，但 Markdown 渲染器和 HTML 序列化可能改变空白、标签及本地哈希；首次推送前请先预览并核对目标。跨版本同步仍会比对远端版本，发现冲突或 `pending` 会中止。不要并行运行两个版本更新同一草稿。
 
 ## 配置
 
-在当前工作目录或 `gzh` 同级目录创建 `.env`（启动时自动加载，已有进程环境变量优先）：
+推荐用命名 profile。单账号也可以在可信工作目录或 `dist/index.js` 同级目录创建 `.env`（进程环境优先）：
 
 ```env
 WECHAT_APP_ID=你的AppID
@@ -105,7 +115,7 @@ gzh draft list --profile tech --count 5
 
 单账号的 AppID 和 AppSecret 请成对配置。若进程已提供其中一项，不再从 `.env` 读取另一项或中转地址；否则按当前目录、程序目录的顺序选择第一个含账号凭据的文件，不跨文件拼接。只在可信目录下使用自动加载。自定义 `WECHAT_TOKEN_URL` 会接收密钥，`WECHAT_API_BASE` 会接收访问令牌；仅使用可信 HTTPS 服务（本机回环调试可用 HTTP）。
 
-安全边界：命名 profile 只读取 `profiles.json` 中保存的凭据与中转地址，不会继承当前目录 `.env` 里的 `WECHAT_TOKEN_URL` / `WECHAT_API_BASE` / `WECHAT_HTTP_PROXY`，避免从不同项目目录运行时把 AppSecret 发往非预期端点；`.env` 仅用于单账号模式（未配置 profile 时）。
+安全边界：v2 的命名和默认 profile 都只使用该条记录中的凭据和微信专用中转设置，不继承进程或 `.env` 的 `WECHAT_*`。单账号同样不会跨来源补齐。请将原先单独提供的中转设置迁入对应账号。显式空账号、未知 profile 或残缺凭据均报错，不切换到其他账号。系统通用代理环境变量仍可能生效；含凭据的请求不跟随重定向。
 
 ### 固定出口 / 代理配置（解决 IP 白名单，可选）
 
@@ -226,7 +236,7 @@ gzh comment delete --msg-id 123456 --comment-id 789
 
 微信官方文档：[新增草稿](https://developers.weixin.qq.com/doc/subscription/api/draftbox/draftmanage/api_draft_add.html) · [读取草稿](https://developers.weixin.qq.com/doc/subscription/api/draftbox/draftmanage/api_getdraft.html) · [更新草稿](https://developers.weixin.qq.com/doc/subscription/api/draftbox/draftmanage/api_draft_update.html) · [删除草稿](https://developers.weixin.qq.com/doc/subscription/api/draftbox/draftmanage/api_draft_delete.html) · [上传正文图片](https://developers.weixin.qq.com/doc/subscription/api/material/permanent/api_uploadimage.html)
 
-## MCP 接入（内置零依赖）
+## MCP 接入（已安装 CLI）
 
 `gzh mcp` 启动 stdio JSON-RPC 2.0 服务，默认开放全部 21 个工具。留言回复、精选、取消精选、删除留言和删除回复按一般写操作处理。服务端不弹二次确认框，发表、删除和覆盖草稿也会在原有参数、目标及权限校验通过后直接执行。请仅接入可信客户端；工具可见不代表微信账号拥有对应接口权限。独立 CLI 功能不变。
 
@@ -279,23 +289,21 @@ cp -R skills/gzh ~/.claude/skills/gzh
 
 ## 发布（维护者）
 
-首次使用本仓库时，在 [Actions](https://github.com/elves-ai/gzh-mcp/actions) 确认工作流已启用。将工作流提交到默认分支后，可在 **release → Run workflow** 手动构建 `gzh-snapshot`，仅上传 Actions 产物，不创建 Release。
+v1 的 [GoReleaser 工作流](.github/workflows/release.yml) 仅处理 `v1.*` 标签或手动快照。v2 的 [npm 工作流](.github/workflows/npm.yml) 对 PR、主分支和手动运行只做验证与打包；本仓库推送与包版本一致的 `v2.x.y` 正式标签时，自动发布 GitHub Release、经过验证的 npm 压缩包及 SHA-256 校验文件。构建和测试不需要微信凭证。
 
-推送 `v` 开头的语义化版本标签时，[工作流](.github/workflows/release.yml) 先校验依赖、运行 `go vet` 和竞态测试，通过后按 [GoReleaser 配置](.goreleaser.yaml) 发布到本仓库。构建不需要微信凭证。确认当前提交是待发布版本后，只推送本次标签：
-
-```sh
-git tag -a v1.0.2 -m "Release v1.0.2"
-git push origin refs/tags/v1.0.2
-```
-
-产物包括 macOS / Linux / Windows × amd64 / arm64 的 `.tar.gz` / `.zip`，以及 `checksums.txt`。
+`v2.0.0` 为 npm 首发：维护者从上述 Release 下载并校验同一压缩包，通过 npm 双重验证首次发布，再将 `elves-ai/gzh-mcp` 的 `npm.yml` 配置为 Trusted Publisher。后续 v2 正式版本由 GitHub Actions 使用 OIDC 和 provenance 发布同一份产物，不保存长效 token。不要用发布标签测试连通性。
 
 ## 开发与测试
 
 ```sh
-make test
-make build
+npm ci --ignore-scripts
+npm run check
+npm test
+npm run smoke                   # 打包、空缓存离线安装、CLI、两种 stdio 入口和本地模拟调用
+GZH_COMPARE_GO=1 npm run smoke  # 额外使用 Go 1.26+ 对照旧工具契约和草稿绑定
 ```
+
+`src/tools.json` 来自 v1.0.2 的 `tools/list`，用作工具注册和参数校验的统一来源。构建将运行库与许可声明一起发布，故依赖列在 `devDependencies` 中；安全审计请运行完整的 `npm audit`，不要省略开发依赖。
 
 ## 许可
 

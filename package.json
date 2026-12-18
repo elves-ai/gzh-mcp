@@ -1,0 +1,60 @@
+{
+  "name": "@elves-ai/gzh-mcp",
+  "version": "2.0.0",
+  "description": "WeChat Official Accounts MCP server and CLI for drafts, materials, publishing, analytics and comments",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elves-ai/gzh-mcp.git"
+  },
+  "homepage": "https://github.com/elves-ai/gzh-mcp#readme",
+  "bugs": { "url": "https://github.com/elves-ai/gzh-mcp/issues" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "gzh": "dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "skills/gzh/SKILL.md",
+    "assets/icon.svg",
+    "dist/themes/*.css",
+    "dist/NOTICES.txt"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.test.json",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^22.20.8",
+    "@types/proxy-from-env": "^1.0.4",
+    "ajv": "^8.20.0",
+    "cheerio": "^1.2.0",
+    "esbuild": "^0.28.2",
+    "http-proxy-agent": "^7.0.2",
+    "https-proxy-agent": "^7.0.6",
+    "image-size": "^2.4.0",
+    "juice": "^12.2.8",
+    "markdown-it": "^15.1.0",
+    "prettier": "^3.10.3",
+    "proxy-from-env": "^1.1.0",
+    "socks-proxy-agent": "^8.0.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
+  }
+}

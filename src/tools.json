@@ -1,0 +1,676 @@
+[
+  {
+    "name": "profile_list",
+    "description": "List configured WeChat Official Account profiles (redacted; never returns secrets).",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "account_doctor",
+    "description": "Probe WeChat Official Account credentials, IP whitelist, and read-only API permissions.",
+    "inputSchema": {
+      "properties": {
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "account_quota",
+    "description": "Query remaining API call quota for a given WeChat cgi_path (e.g. /cgi-bin/draft/add).",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "draft_preview",
+    "description": "Inspect a local article directory, Markdown file, or standalone HTML file ready for upload.",
+    "inputSchema": {
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "css": {
+          "description": "Optional custom CSS file path for md",
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "dir": {
+          "description": "Local article directory",
+          "type": "string"
+        },
+        "html": {
+          "description": "Standalone HTML file path",
+          "type": "string"
+        },
+        "md": {
+          "description": "Standalone Markdown file path",
+          "type": "string"
+        },
+        "theme": {
+          "description": "Built-in theme for md",
+          "enum": [
+            "clean",
+            "geek",
+            "warm",
+            "none"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "draft_list",
+    "description": "List drafts from WeChat Official Account. Optional query filters the requested page.",
+    "inputSchema": {
+      "properties": {
+        "count": {
+          "default": 20,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "draft_get",
+    "description": "Read an existing article in a WeChat draft by media_id and index.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "index": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "draft_pull",
+    "description": "Download a WeChat draft into a brand-new local directory with .wechat-draft.json state.",
+    "inputSchema": {
+      "properties": {
+        "dir": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "index": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "dir"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "draft_push",
+    "description": "Save local directory, Markdown (--md with built-in WeChat themes), or HTML to WeChat drafts.",
+    "inputSchema": {
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "css": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "html": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "index": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "md": {
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "theme": {
+          "enum": [
+            "clean",
+            "geek",
+            "warm",
+            "none"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "draft_delete",
+    "description": "Permanently delete a WeChat draft after exact first-article title verification.",
+    "inputSchema": {
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "material_count",
+    "description": "Get total counts of permanent materials (image, voice, video, news).",
+    "inputSchema": {
+      "properties": {
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "material_list",
+    "description": "List permanent materials by type (image, voice, video, news).",
+    "inputSchema": {
+      "properties": {
+        "count": {
+          "default": 20,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "type": {
+          "default": "image",
+          "enum": [
+            "image",
+            "voice",
+            "video",
+            "news"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "material_upload",
+    "description": "Upload a permanent image/thumb material or inline article image (bodyImage=true).",
+    "inputSchema": {
+      "properties": {
+        "bodyImage": {
+          "description": "If true, uses media/uploadimg and returns mmbiz.qpic.cn URL",
+          "type": "boolean"
+        },
+        "file": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "type": {
+          "default": "image",
+          "enum": [
+            "image",
+            "thumb"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "material_delete",
+    "description": "Delete a permanent material by media_id.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "publish_list",
+    "description": "List published articles (freepublish/batchget).",
+    "inputSchema": {
+      "properties": {
+        "count": {
+          "default": 20,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "noContent": {
+          "default": true,
+          "type": "boolean"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "publish_get",
+    "description": "Get a published article by article_id (freepublish/getarticle).",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "publish_submit",
+    "description": "Submit an existing draft media_id for publishing (freepublish/submit).",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "publish_status",
+    "description": "Check publish task status by publish_id (freepublish/get).",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "publish_delete",
+    "description": "Delete one published article by its 0-based index from publish_list, or the entire record with all=true. Exactly one of index/all is required.",
+    "inputSchema": {
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    }
+  },
+  {
+    "name": "stats_query",
+    "description": "Query WeChat datacube analytics (user-summary, user-cumulate, article-summary, article-total, user-read, user-share).",
+    "inputSchema": {
+      "properties": {
+        "begin": {
+          "description": "YYYY-MM-DD",
+          "type": "string"
+        },
+        "end": {
+          "description": "YYYY-MM-DD",
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "user-summary",
+            "user-cumulate",
+            "article-summary",
+            "article-total",
+            "user-read",
+            "user-share"
+          ],
+          "type": "string"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric",
+        "begin",
+        "end"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "comment_list",
+    "description": "List comments on a published article by msg_data_id.",
+    "inputSchema": {
+      "properties": {
+        "begin": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "count": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "index": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "msgId": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        },
+        "type": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "msgId"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "comment_manage",
+    "description": "Reply to, elect/unelect, or delete a comment on a published article.",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "enum": [
+            "reply",
+            "markelect",
+            "unmarkelect",
+            "delete",
+            "delete-reply"
+          ],
+          "type": "string"
+        },
+        "commentId": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "content": {
+          "description": "Required when action is reply",
+          "type": "string"
+        },
+        "index": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "msgId": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "profile": {
+          "description": "Optional account profile name from profile_list",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "msgId",
+        "commentId"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    }
+  }
+]
