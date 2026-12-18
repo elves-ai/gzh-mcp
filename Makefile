@@ -1,5 +1,5 @@
 BINARY := gzh
-VERSION ?= 1.0.1
+VERSION ?= 1.0.2
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
 .PHONY: build test clean install

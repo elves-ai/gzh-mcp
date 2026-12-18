@@ -391,7 +391,7 @@ func (h *Handler) ServeStdio(ctx context.Context, in io.Reader, out io.Writer) e
 func (h *Handler) handle(ctx context.Context, req *rpcRequest) rpcResponse {
 	ver := h.Version
 	if ver == "" {
-		ver = "1.0.1"
+		ver = "1.0.2"
 	}
 	switch req.Method {
 	case "initialize":

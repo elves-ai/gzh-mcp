@@ -18,7 +18,7 @@ import (
 	"github.com/elves-ai/gzh-mcp/internal/wechat"
 )
 
-var version = "1.0.1"
+var version = "1.0.2"
 
 const usageText = `gzh — WeChat Official Account CLI & MCP Server
 

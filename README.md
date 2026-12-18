@@ -56,7 +56,7 @@ gzh version
 ### 使用 Go 安装
 
 ```sh
-go install github.com/elves-ai/gzh-mcp/cmd/gzh@v1.0.1
+go install github.com/elves-ai/gzh-mcp/cmd/gzh@v1.0.2
 ```
 
 ### 从源码构建
@@ -284,8 +284,8 @@ cp -R skills/gzh ~/.claude/skills/gzh
 推送 `v` 开头的语义化版本标签时，[工作流](.github/workflows/release.yml) 先校验依赖、运行 `go vet` 和竞态测试，通过后按 [GoReleaser 配置](.goreleaser.yaml) 发布到本仓库。构建不需要微信凭证。确认当前提交是待发布版本后，只推送本次标签：
 
 ```sh
-git tag -a v1.0.1 -m "Release v1.0.1"
-git push origin refs/tags/v1.0.1
+git tag -a v1.0.2 -m "Release v1.0.2"
+git push origin refs/tags/v1.0.2
 ```
 
 产物包括 macOS / Linux / Windows × amd64 / arm64 的 `.tar.gz` / `.zip`，以及 `checksums.txt`。
