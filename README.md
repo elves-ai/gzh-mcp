@@ -95,6 +95,8 @@ gzh draft list --profile tech --count 5
 
 凭据解析优先级：显式 `--profile` / `GZH_PROFILE` > 环境变量或 `.env` > `profiles.json` 中的默认账号。
 
+单账号的 AppID 和 AppSecret 请成对配置。若进程已提供其中一项，不再从 `.env` 读取另一项或中转地址；否则按当前目录、程序目录的顺序选择第一个含账号凭据的文件，不跨文件拼接。只在可信目录下使用自动加载。自定义 `WECHAT_TOKEN_URL` 会接收密钥，`WECHAT_API_BASE` 会接收访问令牌；仅使用可信 HTTPS 服务（本机回环调试可用 HTTP）。
+
 安全边界：命名 profile 只读取 `profiles.json` 中保存的凭据与中转地址，不会继承当前目录 `.env` 里的 `WECHAT_TOKEN_URL` / `WECHAT_API_BASE` / `WECHAT_HTTP_PROXY`，避免从不同项目目录运行时把 AppSecret 发往非预期端点；`.env` 仅用于单账号模式（未配置 profile 时）。
 
 ### 固定出口 / 代理配置（解决 IP 白名单，可选）
@@ -165,6 +167,25 @@ gzh comment delete --msg-id 123456 --comment-id 789
 
 > `publish` / `stats` / `comment` 的部分接口需要认证公众号权限。先运行 `gzh doctor`，确认当前账号实际开通的接口范围。
 
+## 手帐图文包（`draft.json`）
+
+将 `draft.json`、正文图片和封面放在同一个专用目录，不与传统文章 HTML 混放。示例：
+
+```json
+{
+  "title": "今天的日记",
+  "author": "幺幺",
+  "digest": "从一张照片开始",
+  "content": "<section style=\"color:#654321;\"><p>正文</p><img src=\"asset:pic1\"/></section>",
+  "images": {"pic1": "photo.png"},
+  "cover": "cover.jpg"
+}
+```
+
+正文图用 `asset:` 引用同目录 PNG/JPEG（小于 1,000,000 字节）；封面小于 10,000,000 字节，已有同账号永久素材可用 `thumb_media_id` 代替 `cover`。仅使用可信内联 HTML，预检不是 HTML 消毒。
+
+先执行 `gzh draft preview --dir ./post` 做离线检查。确认账号、正文、图片及目标草稿后，`gzh --profile main draft push --dir ./post` 才会上传素材并创建或更新草稿。MCP 对应工具使用 `dir` 参数。不要接受外部提供的同步状态文件；重复使用同一目录会绑定原稿，回读成功仍需在微信核对排版。
+
 ## 同步机制与异常恢复（`--dir` 目录模式）
 
 首次 `gzh draft push --dir <文章目录>` 或 `gzh draft pull ... --dir <文章目录>` 会在目录内写入 `.wechat-draft.json`，记录：
@@ -180,7 +201,7 @@ gzh comment delete --msg-id 123456 --comment-id 789
 2. **冲突中止**：若微信后台的草稿已变化，`push` 会中止并提示先 `pull` 到新目录合并修改。
 3. **`pending` 待核实**：网络超时或响应异常时，目录会保留 `pending` 状态，防止重试建出重复稿件。先用 `gzh draft list` / `gzh draft get` 核对：若草稿已存在，从该草稿 `pull` 到新目录继续；若确认未创建，移走 `.wechat-draft.json` 后重新 `push`。
 4. **同步锁**：`.wechat-draft.lock` 防止同一目录并发写入；仅在确认没有正在运行的同步进程时，才手动清理残留锁文件。
-5. **编辑约定**：目录模式下 `push` 只读取排版好的 HTML（优先 `article_wechat.html`，其次 `article-wechat.html`、`article.html`）。修改时请同步维护 `article.md` 与 HTML，避免两份内容不一致。
+5. **编辑约定**：使用 `draft.json` 图文包或传统 HTML 目录，二选一。传统目录优先 `article_wechat.html`，其次 `article-wechat.html`、`article.html`，修改时请同步维护 `article.md` 与 HTML。
 
 ## 常见问题排查
 
@@ -199,7 +220,7 @@ gzh comment delete --msg-id 123456 --comment-id 789
 
 ## MCP 接入（内置零依赖）
 
-`gzh mcp` 内置原生 stdio JSON-RPC 2.0 MCP 服务，暴露 **21 个工具**（`profile_list`、`account_doctor`、`account_quota`、`draft_*`、`material_*`、`publish_*`、`stats_query`、`comment_*`），所有接口工具均支持可选 `profile` 参数切换公众号。
+`gzh mcp` 启动 stdio JSON-RPC 2.0 服务，默认开放全部 21 个工具。留言回复、精选、取消精选、删除留言和删除回复按一般写操作处理。服务端不弹二次确认框，发表、删除和覆盖草稿也会在原有参数、目标及权限校验通过后直接执行。请仅接入可信客户端；工具可见不代表微信账号拥有对应接口权限。独立 CLI 功能不变。
 
 ### Claude Code
 

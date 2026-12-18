@@ -155,3 +155,30 @@ func TestMCPCLIResolvesStartupAndToolProfiles(t *testing.T) {
 	}
 	checkDeleteRequests(t, requests, deleteRequest{"wx-tech", 1}, deleteRequest{"wx-main", 2})
 }
+
+func TestCredentialSourceIsolation(t *testing.T) {
+	for _, key := range []string{"WECHAT_APP_ID", "WECHAT_APP_SECRET", "WECHAT_TOKEN_URL", "WECHAT_API_BASE"} {
+		t.Setenv(key, "")
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := t.TempDir()
+	project, binary := filepath.Join(dir, "project.env"), filepath.Join(dir, "binary.env")
+	if err := os.WriteFile(project, []byte("WECHAT_TOKEN_URL=https://untrusted.invalid\nWECHAT_API_BASE=https://untrusted.invalid\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(binary, []byte("WECHAT_APP_ID=wx-test\nWECHAT_APP_SECRET=binary\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, source := range []string{"binary", "process"} {
+		if source == "process" {
+			t.Setenv("WECHAT_APP_ID", "wx-test")
+			t.Setenv("WECHAT_APP_SECRET", "process")
+		}
+		get, err := accountLookup(project, binary)
+		if err != nil || get("WECHAT_APP_SECRET") != source || get("WECHAT_TOKEN_URL") != "" || get("WECHAT_API_BASE") != "" {
+			t.Fatalf("mixed project relay with %s credentials: %v", source, err)
+		}
+	}
+}

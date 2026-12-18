@@ -137,7 +137,11 @@ func TestResolveIsolatesSavedProfilesFromDotenvLookup(t *testing.T) {
 			t.Fatal("saved profile imported proxy settings from .env")
 		}
 	}
-	local["WECHAT_APP_ID"], local["WECHAT_APP_SECRET"] = "wx-local", "local-secret"
+	local["WECHAT_APP_ID"] = "wx-local"
+	if _, _, err := Resolve(storePath, "", lookup); err == nil {
+		t.Fatal("partial credentials must not silently select the default account")
+	}
+	local["WECHAT_APP_SECRET"] = "local-secret"
 	cfg, name, err := Resolve(storePath, "", lookup)
 	if err != nil || name != "" || cfg.AppID != "wx-local" || cfg.TokenURL != local["WECHAT_TOKEN_URL"] {
 		t.Fatalf("expected single-account credentials and relay, selected %q with app %q and error %v", name, cfg.AppID, err)

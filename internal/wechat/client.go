@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/textproto"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -111,23 +113,34 @@ type Client struct {
 	tokenExpiresAt time.Time
 }
 
+// Endpoints receive the AppSecret or access token. Only a local relay may
+// use cleartext HTTP; a forward proxy is configured separately.
+func validEndpoint(raw string) bool {
+	u, err := url.ParseRequestURI(raw)
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	return u.Scheme == "https" || (u.Scheme == "http" &&
+		(strings.EqualFold(u.Hostname(), "localhost") || net.ParseIP(u.Hostname()).IsLoopback()))
+}
+
 // NewClient creates a WeChat API client.
 func NewClient(cfg Config) (*Client, error) {
 	base := strings.TrimRight(cfg.APIBase, "/")
 	if base == "" {
 		base = DefaultAPIBase
 	}
-	if _, err := url.ParseRequestURI(base); err != nil {
-		return nil, newErr("INVALID_CONFIG", "WECHAT_API_BASE 不是有效的 URL。", boolPtr(true))
+	if !validEndpoint(base) {
+		return nil, newErr("INVALID_CONFIG", "WECHAT_API_BASE 需要 HTTPS 地址或本机回环 HTTP 地址。", boolPtr(true))
 	}
-	if cfg.TokenURL != "" {
-		if _, err := url.ParseRequestURI(cfg.TokenURL); err != nil {
-			return nil, newErr("INVALID_CONFIG", "WECHAT_TOKEN_URL 不是有效的 URL。", boolPtr(true))
-		}
+	if cfg.TokenURL != "" && !validEndpoint(cfg.TokenURL) {
+		return nil, newErr("INVALID_CONFIG", "WECHAT_TOKEN_URL 需要 HTTPS 地址或本机回环 HTTP 地址。", boolPtr(true))
 	}
 
-	httpClient := cfg.HTTPClient
-	if httpClient == nil {
+	var httpClient http.Client
+	if cfg.HTTPClient != nil {
+		httpClient = *cfg.HTTPClient
+	} else {
 		tr := http.DefaultTransport.(*http.Transport).Clone()
 		if cfg.HTTPProxy != "" {
 			pu, err := url.Parse(cfg.HTTPProxy)
@@ -138,13 +151,13 @@ func NewClient(cfg Config) (*Client, error) {
 		} else {
 			tr.Proxy = http.ProxyFromEnvironment
 		}
-		httpClient = &http.Client{
-			Transport: tr,
-			Timeout:   30 * time.Second,
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		}
+		httpClient.Transport = tr
+		httpClient.Timeout = 30 * time.Second
+	}
+	// Even injected clients must not replay the secret-bearing POST or forward
+	// X-Proxy-Token to a redirect target. Leave the caller's client untouched.
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
 	}
 
 	return &Client{
@@ -153,7 +166,7 @@ func NewClient(cfg Config) (*Client, error) {
 		apiBase:    base,
 		tokenURL:   strings.TrimSpace(cfg.TokenURL),
 		proxyToken: strings.TrimSpace(cfg.ProxyToken),
-		httpClient: httpClient,
+		httpClient: &httpClient,
 	}, nil
 }
 
@@ -797,6 +810,10 @@ func (c *Client) preparePayload(ctx context.Context, input *Article, current *Ar
 			return nil, err
 		}
 		merged.HTML = rendered
+	}
+	// Remote image URLs and HTML serialization can expand a preflighted draft.
+	if len(merged.HTML) >= 1_000_000 || utf8.RuneCountInString(merged.HTML) >= 20_000 {
+		return nil, newErr("INVALID_ARTICLE", "最终 HTML 正文必须少于 20000 个字符且小于 1000000 字节。草稿未提交，已上传的素材可能保留。", boolPtr(true))
 	}
 
 	payload := map[string]any{

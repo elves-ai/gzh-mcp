@@ -39,6 +39,56 @@ func mockServer(t *testing.T, handler func(path string, r *http.Request) any) (*
 	return c, &paths
 }
 
+func TestCredentialEndpoints(t *testing.T) {
+	for _, endpoint := range []string{"http://relay.invalid/fake-secret", "http://localhost@relay.invalid", "/relative", "ftp://localhost"} {
+		for _, cfg := range []Config{{APIBase: endpoint}, {TokenURL: endpoint}} {
+			_, err := NewClient(cfg)
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_CONFIG" || strings.Contains(err.Error(), endpoint) {
+				t.Errorf("expected sanitized endpoint error, got %v", err)
+			}
+		}
+	}
+	for _, endpoint := range []string{"https://relay.invalid", "http://localhost:8080", "http://[::1]:8080"} {
+		if _, err := NewClient(Config{APIBase: endpoint, TokenURL: endpoint}); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestNoCredentialRedirects(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("credential-bearing request followed a redirect")
+	}))
+	defer target.Close()
+	for _, redirectPath := range []string{"/cgi-bin/stable_token", "/cgi-bin/draft/batchget"} {
+		t.Run(redirectPath, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == redirectPath {
+					http.Redirect(w, r, target.URL+"?access_token=fake-token", http.StatusTemporaryRedirect)
+					return
+				}
+				_, _ = io.WriteString(w, `{"access_token":"fake-token"}`)
+			}))
+			defer srv.Close()
+			for _, hc := range []*http.Client{nil, srv.Client()} {
+				c, err := NewClient(Config{APIBase: srv.URL, AppID: "test", AppSecret: "fake-secret", ProxyToken: "fake-proxy", HTTPClient: hc})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if hc != nil && hc.CheckRedirect != nil {
+					t.Fatal("modified caller's HTTP client")
+				}
+				_, err = c.List(context.Background(), 0, 1)
+				var apiErr *APIError
+				if !errors.As(err, &apiErr) || apiErr.Code != "WECHAT_HTTP" || !strings.Contains(err.Error(), "307") || strings.Contains(err.Error(), "fake-") {
+					t.Fatalf("expected sanitized redirect error, got %v", err)
+				}
+			}
+		})
+	}
+}
+
 func TestListAndTokenRelay(t *testing.T) {
 	var tokenHeader string
 	tokenSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +195,37 @@ func TestCreateUploadsCoverAndBodyImages(t *testing.T) {
 	}
 	if ref.ID != "created-1" || uploadedBody != 1 {
 		t.Fatalf("unexpected ref=%+v uploadedBody=%d", ref, uploadedBody)
+	}
+}
+
+func TestFinalHTMLLimits(t *testing.T) {
+	c := &Client{}
+	for _, n := range []int{19_999, 20_000, 1_000_000} {
+		body := strings.Repeat("文", n)
+		if n == 1_000_000 {
+			body = strings.Repeat("x", n)
+		}
+		_, err := c.preparePayload(context.Background(), &Article{Title: "title", HTML: body, ThumbMediaID: "cover"}, nil)
+		if (err == nil) != (n < 20_000) {
+			t.Errorf("unexpected result for %d characters: %v", n, err)
+		}
+	}
+}
+
+func TestImageURLExpansionStopsDraftSubmission(t *testing.T) {
+	c, paths := mockServer(t, func(path string, _ *http.Request) any {
+		if path != "/cgi-bin/media/uploadimg" {
+			t.Errorf("unexpected submission: %s", path)
+		}
+		return map[string]any{"url": "https://mmbiz.qpic.cn/" + strings.Repeat("a", 100)}
+	})
+	_, err := c.Create(context.Background(), &Article{
+		Title: "test", ThumbMediaID: "cover",
+		HTML: strings.Repeat("x", 19_940) + `<img src="data:image/png;base64,YQ==">`,
+	})
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARTICLE" || apiErr.DraftUnchanged == nil || !*apiErr.DraftUnchanged || len(*paths) != 2 {
+		t.Fatalf("expected rejection after upload, got %v, requests: %v", err, *paths)
 	}
 }
 

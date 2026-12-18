@@ -186,6 +186,9 @@ func Resolve(storePath, profileName string, lookup func(string) string) (wechat.
 	if singleAccount.AppID != "" && singleAccount.AppSecret != "" {
 		return singleAccount, "", nil
 	}
+	if singleAccount.AppID != "" || singleAccount.AppSecret != "" {
+		return wechat.Config{}, "", errors.New("单账号凭据不完整，请在同一来源配置 WECHAT_APP_ID 和 WECHAT_APP_SECRET；未回退到默认账号")
+	}
 
 	st, err := LoadStore(storePath)
 	if err != nil {

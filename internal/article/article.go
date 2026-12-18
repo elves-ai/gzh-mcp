@@ -64,23 +64,25 @@ type Options struct {
 
 // Bundle is the parsed local article ready for preview or upload.
 type Bundle struct {
-	Title      string `json:"title"`
-	HTML       string `json:"html"`
-	CoverPath  string `json:"coverPath,omitempty"`
-	Digest     string `json:"digest,omitempty"`
-	Author     string `json:"author,omitempty"`
-	AssetsRoot string `json:"-"`
+	Title        string `json:"title"`
+	HTML         string `json:"html"`
+	CoverPath    string `json:"coverPath,omitempty"`
+	ThumbMediaID string `json:"thumbMediaId,omitempty"`
+	Digest       string `json:"digest,omitempty"`
+	Author       string `json:"author,omitempty"`
+	AssetsRoot   string `json:"-"`
 }
 
 // ToWeChat converts a Bundle into a wechat.Article for API create/update.
 func (b *Bundle) ToWeChat() *wechat.Article {
 	return &wechat.Article{
-		Title:      b.Title,
-		HTML:       b.HTML,
-		CoverPath:  b.CoverPath,
-		Digest:     b.Digest,
-		Author:     b.Author,
-		AssetsRoot: b.AssetsRoot,
+		Title:        b.Title,
+		HTML:         b.HTML,
+		CoverPath:    b.CoverPath,
+		ThumbMediaID: b.ThumbMediaID,
+		Digest:       b.Digest,
+		Author:       b.Author,
+		AssetsRoot:   b.AssetsRoot,
 	}
 }
 
@@ -450,13 +452,22 @@ func parseHTMLContent(rawHTML, sourcePath, directory, markdown, summary, autoCov
 	}, nil
 }
 
-// ReadDir parses a geek-wechat-article compatible directory.
+// ReadDir accepts either an HTML article directory or a draft.json package.
 func ReadDir(dir string, opts Options) (*Bundle, error) {
 	directory, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		return nil, fmt.Errorf("文章目录不存在：%s", dir)
 	}
 	htmlPath := firstExisting(directory, htmlFiles)
+	manifest := filepath.Join(directory, "draft.json")
+	if _, err := os.Lstat(manifest); err == nil {
+		if htmlPath != "" {
+			return nil, fmt.Errorf("目录同时包含 draft.json 和文章 HTML，请只保留一种来源")
+		}
+		return ReadDraft(manifest, opts)
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
 	if htmlPath == "" {
 		return nil, fmt.Errorf("没有找到文章 HTML：%s（%s）", directory, strings.Join(htmlFiles, "、"))
 	}

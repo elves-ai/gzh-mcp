@@ -55,6 +55,27 @@ func envPaths() []string {
 	return paths
 }
 
+// Never combine a process or binary-directory secret with a relay specified by
+// the current project. Select one credential source before resolving endpoints.
+func accountLookup(paths ...string) (func(string) string, error) {
+	hasCredentials := func(get func(string) string) bool {
+		return get("WECHAT_APP_ID") != "" || get("WECHAT_APP_SECRET") != ""
+	}
+	if hasCredentials(os.Getenv) {
+		return os.Getenv, nil
+	}
+	for _, path := range paths {
+		get, err := dotenv.Lookup(path)
+		if err != nil {
+			return nil, err
+		}
+		if hasCredentials(get) {
+			return get, nil
+		}
+	}
+	return os.Getenv, nil
+}
+
 // extractProfile strips --profile NAME / --profile=NAME from anywhere in args.
 func extractProfile(args []string) (string, []string, error) {
 	var profile string
@@ -89,9 +110,13 @@ func makeClient(profileName string) (*wechat.Client, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	// .env is only trusted for the single-account credential path; saved
-	// profiles never inherit relay endpoints from a project directory.
-	lookup, _ := dotenv.Lookup(envPaths()...)
+	lookup := os.Getenv
+	if profileName == "" && strings.TrimSpace(os.Getenv("GZH_PROFILE")) == "" {
+		lookup, err = accountLookup(envPaths()...)
+		if err != nil {
+			return nil, "", err
+		}
+	}
 	cfg, _, err := config.Resolve(storePath, profileName, lookup)
 	if err != nil {
 		return nil, "", err
