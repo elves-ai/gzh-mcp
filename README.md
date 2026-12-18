@@ -41,7 +41,7 @@
 
 ### 下载二进制（推荐）
 
-前往 [GitHub Releases](https://github.com/xiayuguo/gzh/releases) 下载对应平台的压缩包（macOS / Linux 为 `.tar.gz`，Windows 为 `.zip`），解压后放入 `PATH`：
+前往 [GitHub Releases](https://github.com/yangzhe1003/gzh-mcp/releases) 下载对应平台的压缩包（macOS / Linux 为 `.tar.gz`，Windows 为 `.zip`），解压后放入 `PATH`：
 
 ```sh
 tar -xzf gzh_<版本>_darwin_arm64.tar.gz
@@ -51,17 +51,11 @@ gzh version
 
 > macOS 首次运行未签名的下载二进制，如被 Gatekeeper 拦截，执行 `xattr -d com.apple.quarantine ./gzh`。
 
-### 使用 Go 安装
-
-```sh
-go install github.com/xiayuguo/gzh/cmd/gzh@latest
-```
-
 ### 从源码构建
 
 ```sh
-git clone https://github.com/xiayuguo/gzh.git
-cd gzh
+git clone https://github.com/yangzhe1003/gzh-mcp.git
+cd gzh-mcp
 make build        # 生成 ./gzh
 make install      # 安装到 $GOPATH/bin
 ```
@@ -256,11 +250,13 @@ cp -R skills/gzh ~/.claude/skills/gzh
 
 ## 发布（维护者）
 
-仓库内置 [`.goreleaser.yaml`](.goreleaser.yaml) 与 [`.github/workflows/release.yml`](.github/workflows/release.yml)。推送 `v*` Tag 会自动构建并创建 GitHub Release：
+首次使用 fork 时，在 [Actions](https://github.com/yangzhe1003/gzh-mcp/actions) 确认工作流已启用。将工作流提交到默认分支后，可在 **release → Run workflow** 手动构建 `gzh-snapshot`，仅上传 Actions 产物，不创建 Release。
+
+推送 `v` 开头的语义化版本标签时，[工作流](.github/workflows/release.yml) 先校验依赖、运行 `go vet` 和竞态测试，通过后按 [GoReleaser 配置](.goreleaser.yaml) 发布到本仓库。构建不需要微信凭证。确认当前提交是待发布版本后，只推送本次标签：
 
 ```sh
-git tag v0.1.0
-git push origin main --tags
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin refs/tags/v0.1.0
 ```
 
 产物包括 macOS / Linux / Windows × amd64 / arm64 的 `.tar.gz` / `.zip`，以及 `checksums.txt`。
