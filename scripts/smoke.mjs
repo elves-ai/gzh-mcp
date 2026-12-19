@@ -136,6 +136,28 @@ try {
   }
   assert.equal((await invoke('profile_list'))[0].name, 'fixture');
   assert.equal((await invoke('draft_preview', { dir })).title, '原稿');
+  // Some MCP clients fill every unused string parameter with an empty string.
+  const html = join(cwd, 'post.html');
+  writeFileSync(html, '<title>示例</title><p>正文</p>');
+  const blanks = { dir: '', html: '', md: '', cover: '', css: '', title: '', author: '', digest: '' };
+  for (const source of [{ dir }, { md, theme: 'warm', cover: image }, { html, title: 'HTML' }]) {
+    assert.deepEqual(
+      await invoke('draft_preview', { ...blanks, ...source }),
+      await invoke('draft_preview', source),
+    );
+  }
+  assert.deepEqual(await invoke('draft_preview', { md, theme: '' }), await invoke('draft_preview', { md }));
+  for (const args of [
+    blanks,
+    { ...blanks, dir, md },
+    { dir, css: ' ' },
+    { dir, profile: '' },
+    { dir, cover: null },
+    { dir, theme: 'invalid' },
+  ]) {
+    assert((await client.callTool({ name: 'draft_preview', arguments: args })).isError);
+  }
+  assert((await client.callTool({ name: 'draft_push', arguments: { ...blanks, dir } })).isError);
   for (const args of [
     { profile: '' },
     { profile: null },

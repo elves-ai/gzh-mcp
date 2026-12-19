@@ -8,7 +8,15 @@ export async function serve(version: string, profile?: string) {
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     try {
-      const result = await callTool(params.name, params.arguments ?? {}, profile);
+      const args = { ...params.arguments };
+      // DSH can fill unused preview fields with "". Only omit known placeholders:
+      // never discard unknown keys, account selectors or arguments to write tools.
+      if (params.name === 'draft_preview') {
+        for (const key of ['dir', 'md', 'html', 'cover', 'css', 'title', 'author', 'digest', 'theme']) {
+          if (args[key] === '') delete args[key];
+        }
+      }
+      const result = await callTool(params.name, args, profile);
       return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
       return {

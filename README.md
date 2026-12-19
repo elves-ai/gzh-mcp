@@ -51,7 +51,7 @@ npm run build
 node dist/index.js version
 node dist/index.js draft preview --dir ./post
 npm pack
-npx --offline --yes --package=./elves-ai-gzh-mcp-2.0.0.tgz gzh version
+npx --offline --yes --package=./elves-ai-gzh-mcp-2.0.1.tgz gzh version
 ```
 
 已有 `.tgz` 时可跳过构建，直接在包所在目录运行最后一条命令。MCP 客户端可用 `node` 加构建出的 `dist/index.js` **绝对路径**作为唯一参数。
@@ -59,8 +59,8 @@ npx --offline --yes --package=./elves-ai-gzh-mcp-2.0.0.tgz gzh version
 ### 从 npm 安装（需先确认相应版本已发布）
 
 ```sh
-npx -y @elves-ai/gzh-mcp@2.0.0         # 直接启动 stdio，等待客户端请求
-npm install -g @elves-ai/gzh-mcp@2.0.0  # 或安装 CLI
+npx -y @elves-ai/gzh-mcp@2.0.1         # 直接启动 stdio，等待客户端请求
+npm install -g @elves-ai/gzh-mcp@2.0.1  # 或安装 CLI
 gzh version
 ```
 
@@ -69,10 +69,12 @@ gzh version
 ```json
 {
   "mcpServers": {
-    "gzh": { "command": "npx", "args": ["-y", "@elves-ai/gzh-mcp@2.0.0"] }
+    "gzh": { "command": "npx", "args": ["-y", "@elves-ai/gzh-mcp@2.0.1"] }
   }
 }
 ```
+
+从 v2.0.1 起，MCP 的 `draft_preview` 会忽略 DSH 等客户端为未使用字段填入的空字符串 `""`，无需额外的预处理脚本。`dir`、`md`、`html` 仍须且只能指定一个。此兼容处理不适用于 CLI、账号选择或写入操作。
 
 ### 从 v1 升级
 
