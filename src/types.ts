@@ -23,6 +23,9 @@ export interface DraftRef {
   index: number;
 }
 
+export type Picture = { name: string; mimeType: string; data: Buffer } | { image_media_id: string };
+export type CreatedDraft = DraftRef & { imageMediaIds?: string[] };
+
 export interface ArticleOptions {
   dir?: string;
   md?: string;
@@ -52,6 +55,8 @@ export interface Article extends Partial<DraftRef> {
   coverInfo?: Record<string, unknown>;
   productInfo?: Record<string, unknown>;
   imageInfo?: Record<string, unknown>;
+  // Local, prevalidated snapshots only. Never serialize their bytes in a preview or binding.
+  pictures?: Picture[];
   coverPath?: string;
   assetsRoot?: string;
 }

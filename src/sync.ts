@@ -4,8 +4,8 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { load } from 'cheerio';
 import { z } from 'zod';
 import { loadArticle, writeDir } from './article/index.js';
-import { APIError, type Article, type ArticleOptions, type DraftRef } from './types.js';
-import type { Drafts } from './drafts.js';
+import { APIError, type Article, type ArticleOptions, type CreatedDraft, type DraftRef } from './types.js';
+import { pictureKey, type Drafts } from './drafts.js';
 
 const stateFile = '.wechat-draft.json';
 const lockFile = '.wechat-draft.lock';
@@ -57,6 +57,7 @@ export function articleVersion(a: Article): string {
   ]);
 }
 function localVersion(a: Article, coverHash: string) {
+  if (a.articleType === 'newspic') return hash([articleVersion(a), a.pictures?.map(pictureKey)]);
   const $ = load(a.html);
   const images = new Set(
     $('img')
@@ -122,6 +123,7 @@ export async function pull(store: Store, account: string, ref: DraftRef, dir: st
   };
   check();
   const article = await store.get(ref.id, ref.index);
+  if (article.articleType === 'newspic') throw Error('贴图不支持导出为 HTML，请使用 draft get 查看。');
   const state: State = {
     transport: 'api',
     account,
@@ -143,14 +145,31 @@ export async function pull(store: Store, account: string, ref: DraftRef, dir: st
   }
 }
 
-async function verify(store: Store, ref: DraftRef, article: Article) {
+async function verify(store: Store, ref: CreatedDraft, article: Article) {
   let actual: Article;
   try {
     actual = await store.get(ref.id, ref.index);
   } catch (error) {
     throw Error('写入尚未核实，请检查草稿箱后再继续。' + message(error));
   }
-  if (actual.title !== article.title || signature(actual.html) !== signature(article.html)) {
+  if (article.articleType === 'newspic') {
+    const list = actual.imageInfo?.image_list;
+    const ids = ref.imageMediaIds;
+    if (
+      actual.articleType !== 'newspic' ||
+      actual.title !== article.title ||
+      actual.html !== article.html ||
+      actual.needOpenComment !== article.needOpenComment ||
+      actual.onlyFansCanComment !== article.onlyFansCanComment ||
+      !ids?.length ||
+      ids.length !== article.pictures?.length ||
+      !Array.isArray(list) ||
+      list.length !== ids.length ||
+      ids.some((id, i) => list[i]?.image_media_id !== id)
+    ) {
+      throw Error('写入尚未核实，贴图类型、标题、纯文本、图片顺序或留言设置不一致，请检查草稿箱。');
+    }
+  } else if (actual.title !== article.title || signature(actual.html) !== signature(article.html)) {
     throw Error('写入尚未核实，回读标题、正文、图片数量或链接不一致，请检查草稿箱。');
   }
   return articleVersion(actual);
@@ -206,6 +225,8 @@ export async function push(store: Store, account: string, opts: ArticleOptions):
       if (articleVersion(remote) !== prior.version)
         throw Error('微信端草稿已变化，请 pull 到新目录并合并修改。');
       if (prior.local === local) return prior;
+      if (article.articleType === 'newspic' || remote.articleType === 'newspic')
+        throw Error('贴图暂不支持原位更新或类型转换，请在微信后台编辑。');
       if (coverHash && coverHash === prior.coverHash) delete article.coverPath;
     }
     // Once the write may have reached WeChat, never blindly retry a create.
@@ -218,12 +239,15 @@ export async function push(store: Store, account: string, opts: ArticleOptions):
       title: article.title,
     } as const;
     save(dir, pending);
-    let target: DraftRef;
+    let target: CreatedDraft;
     try {
       target = prior
         ? await store.update({ id: prior.id, index: prior.index }, remote, article)
         : await store.create(article);
     } catch (error) {
+      // A rejected draft can still leave permanent picture uploads behind.
+      if (article.articleType === 'newspic')
+        throw Error('贴图写入中断，请先核对素材库和草稿箱，不要重复上传。' + message(error));
       if (error instanceof APIError && error.draftUnchanged === true) {
         if (prior) save(dir, prior);
         else unlinkSync(join(dir, stateFile));
@@ -237,7 +261,8 @@ export async function push(store: Store, account: string, opts: ArticleOptions):
     const state: State = {
       transport: 'api',
       account,
-      ...target,
+      id: target.id,
+      index: target.index,
       status: 'synced',
       version,
       local,

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open, realpath } from 'node:fs/promises';
 import { basename, extname, isAbsolute, relative, sep } from 'node:path';
@@ -7,7 +8,7 @@ import { crc32 } from 'node:zlib';
 import { load } from 'cheerio';
 import { imageSize } from 'image-size';
 import type { Transport } from './transport.js';
-import { APIError, type Article, type DraftRef } from './types.js';
+import { APIError, type Article, type CreatedDraft, type DraftRef, type Picture } from './types.js';
 
 export const bodyImageLimit = 1024 * 1024;
 export const coverLimit = 10 * bodyImageLimit;
@@ -22,7 +23,13 @@ const weixinHosts = new Set(['mmbiz.qpic.cn', 'mmbiz.qlogo.cn', 'mmbiz.qcloudimg
 
 type Image = { name: string; mimeType: string; data: Buffer };
 type Fields = Record<string, unknown>;
-type DraftSummary = DraftRef & Pick<Article, 'title' | 'author' | 'digest' | 'updatedAt'>;
+type DraftSummary = DraftRef & Pick<Article, 'title' | 'author' | 'digest' | 'updatedAt' | 'articleType'>;
+
+export function pictureKey(picture: Picture): string {
+  return 'data' in picture
+    ? createHash('sha256').update(picture.data).digest('hex')
+    : `id:${picture.image_media_id}`;
+}
 
 export function isWeixinImage(source: string): boolean {
   const url = source.trim();
@@ -158,6 +165,7 @@ function newsItems(draft: Fields): Fields[] {
 
 function summarize(raw: Fields, id: string, index: number, updatedAt: number): DraftSummary {
   const summary: DraftSummary = { id, index, title: text(raw.title) };
+  if (raw.article_type === 'newspic') summary.articleType = 'newspic';
   if (typeof raw.author === 'string' && raw.author) summary.author = raw.author;
   if (typeof raw.digest === 'string' && raw.digest) summary.digest = raw.digest;
   if (updatedAt) summary.updatedAt = updatedAt;
@@ -223,7 +231,7 @@ export class Drafts {
 
   private async preparePayload(input: Article, current?: Article): Promise<Fields> {
     if ([input.articleType, current?.articleType].some((type) => type && type !== 'news')) {
-      throw new APIError('UNSUPPORTED_ARTICLE', '此工具支持图文文章草稿，当前草稿为图片消息。', true);
+      throw new APIError('UNSUPPORTED_ARTICLE', '贴图只支持通过专用草稿包新建，不能覆盖或转换类型。', true);
     }
     const title = input.title || current?.title;
     let html = input.html || current?.html;
@@ -302,12 +310,53 @@ export class Drafts {
     return payload;
   }
 
-  async create(article: Article): Promise<DraftRef> {
-    const payload = await this.preparePayload(article);
+  private async uploadPictures(pictures: Picture[]): Promise<string[]> {
+    const uploaded = new Map<string, string>();
+    const ids: string[] = [];
+    for (const picture of pictures) {
+      if ('image_media_id' in picture) {
+        ids.push(picture.image_media_id);
+        continue;
+      }
+      const key = pictureKey(picture);
+      let id = uploaded.get(key);
+      if (!id) {
+        const result = await this.api.upload(
+          '/cgi-bin/material/add_material',
+          picture.name,
+          picture.mimeType,
+          picture.data,
+          { type: 'image' },
+        );
+        id = text(result.media_id).trim();
+        if (!id) throw Error('微信未返回贴图永久素材 ID，请核对素材库。');
+        uploaded.set(key, id);
+      }
+      ids.push(id);
+    }
+    return ids;
+  }
+
+  async create(article: Article): Promise<CreatedDraft> {
+    let payload: Fields;
+    let imageMediaIds: string[] | undefined;
+    if (article.articleType === 'newspic' && article.pictures?.length) {
+      imageMediaIds = await this.uploadPictures(article.pictures);
+      payload = {
+        article_type: 'newspic',
+        title: article.title,
+        content: article.html,
+        need_open_comment: article.needOpenComment,
+        only_fans_can_comment: article.onlyFansCanComment,
+        image_info: { image_list: imageMediaIds.map((image_media_id) => ({ image_media_id })) },
+      };
+    } else {
+      payload = await this.preparePayload(article);
+    }
     const res = await this.api.json('/cgi-bin/draft/add', { articles: [payload] });
     const id = text(res.media_id);
     if (!id.trim()) throw new APIError('WECHAT_RESPONSE', '微信未返回新草稿 ID。请查看草稿箱再重试。', false);
-    return { id, index: 0 };
+    return { id, index: 0, ...(imageMediaIds && { imageMediaIds }) };
   }
 
   async update({ id, index }: DraftRef, expected: Article | undefined, article: Article): Promise<DraftRef> {

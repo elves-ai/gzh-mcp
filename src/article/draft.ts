@@ -7,6 +7,18 @@ import type { Article, ArticleOptions } from '../types.js';
 import { dangerousCSS, first, httpURL, sanitize, unsafeElements } from './shared.js';
 
 const draftID = /^[\w-]+$/;
+const flag = z.union([z.literal(0), z.literal(1)]);
+const newspic = z.strictObject({
+  article_type: z.literal('newspic'),
+  title: z.string(),
+  content: z.string(),
+  images: z
+    .array(z.union([z.string(), z.strictObject({ image_media_id: z.string().regex(draftID) })]))
+    .min(1)
+    .max(20),
+  need_open_comment: flag.default(0),
+  only_fans_can_comment: flag.default(0),
+});
 const manifest = z.strictObject({
   title: z.string().optional(),
   author: z.string().optional(),
@@ -45,7 +57,7 @@ function packageFile(path: string, maxBytes: number, message: string): Buffer {
   }
 }
 
-function draftImage(dir: string, name: string, limit: number): string {
+function readPackageImage(dir: string, name: string, limit: number) {
   if (!name || name === '.' || name === '..' || /[\\/:\x00]/.test(name)) {
     throw new Error(`草稿图片只允许同目录文件名：${JSON.stringify(name)}`);
   }
@@ -58,12 +70,18 @@ function draftImage(dir: string, name: string, limit: number): string {
     limit - 1,
     `图片 ${JSON.stringify(name)} 必须是小于 ${limit} 字节的普通文件`,
   );
+  const mimeType = ext === '.png' ? 'image/png' : 'image/jpeg';
   try {
-    assertImageSignature(bytes, ext === '.png' ? 'image/png' : 'image/jpeg');
+    assertImageSignature(bytes, mimeType);
   } catch (error) {
     throw new Error(invalid, { cause: error });
   }
-  return path;
+  return { name, mimeType, data: bytes };
+}
+
+function draftImage(dir: string, name: string, limit: number): string {
+  readPackageImage(dir, name, limit);
+  return join(dir, name);
 }
 
 function draftHTML(dir: string, content: string, images: Record<string, string>): string {
@@ -115,14 +133,37 @@ function draftHTML(dir: string, content: string, images: Record<string, string>)
 export function readDraft(path: string, options: ArticleOptions): Article {
   const dir = dirname(path);
   const raw = packageFile(path, 1_000_000, 'draft.json 必须是 1 MB 以内的普通文件');
-  let data: z.infer<typeof manifest>;
+  let data: z.infer<typeof manifest> | z.infer<typeof newspic>;
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(raw);
-    data = manifest.parse(JSON.parse(text));
+    const value = JSON.parse(text);
+    data = value?.article_type === 'newspic' ? newspic.parse(value) : manifest.parse(value);
   } catch (error) {
     throw new Error('解析 draft.json：格式错误', { cause: error });
   }
   const title = first(options.title, data.title);
+  if ('article_type' in data) {
+    if (options.cover || options.author || options.digest || options.theme || options.css)
+      throw Error('贴图使用首图作封面，不接受封面、作者、摘要或排版选项');
+    if (
+      !title ||
+      [...title].length > 32 ||
+      !data.content.trim() ||
+      [...data.content].length >= 20_000 ||
+      /<\/?[a-z][^>]*>/i.test(data.content)
+    )
+      throw Error('贴图需 1–32 字标题和少于 20000 字的非空纯文本正文');
+    return {
+      articleType: 'newspic',
+      title,
+      html: data.content,
+      needOpenComment: data.need_open_comment,
+      onlyFansCanComment: data.only_fans_can_comment,
+      pictures: data.images.map((item) =>
+        typeof item === 'string' ? readPackageImage(dir, item, 10_000_000) : item,
+      ),
+    };
+  }
   const author = first(options.author, data.author);
   const digest = first(options.digest, data.digest);
   if (!title || [...title].length > 32 || [...author].length > 16 || [...digest].length > 120) {

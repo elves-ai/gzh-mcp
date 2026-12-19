@@ -1,6 +1,6 @@
 {
   "name": "@elves-ai/gzh-mcp",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "WeChat Official Accounts MCP server and CLI for drafts, materials, publishing, analytics and comments",
   "type": "module",
   "license": "MIT",

@@ -58,7 +58,11 @@ export function loadArticle(options: ArticleOptions): Article {
   throw new Error('需要 --dir、--md 或 --html');
 }
 
-export function preview(options: ArticleOptions): Omit<Article, 'assetsRoot'> {
-  const { assetsRoot: _, ...article } = loadArticle(options);
+export function preview(options: ArticleOptions) {
+  const { assetsRoot: _, pictures, ...article } = loadArticle(options);
+  if (pictures) {
+    const images = pictures.map((p) => ('data' in p ? p.name : p));
+    return { ...article, images, cover: images[0] };
+  }
   return article;
 }
