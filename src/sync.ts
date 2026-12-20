@@ -188,8 +188,14 @@ function checkTarget(ref: DraftRef, expected?: DraftRef) {
   }
 }
 
-export async function push(store: Store, account: string, opts: ArticleOptions): Promise<State> {
+export async function push(
+  store: Store,
+  account: string,
+  opts: ArticleOptions,
+  requiredType?: 'newspic',
+): Promise<State> {
   if (!opts.dir) {
+    if (requiredType) throw Error('贴图占位参数仅适用于贴图目录');
     const article = loadArticle(opts);
     const ref = opts.id ? { id: opts.id, index: opts.index ?? 0 } : undefined;
     const target = ref ? await store.update(ref, undefined, article) : await store.create(article);
@@ -217,6 +223,8 @@ export async function push(store: Store, account: string, opts: ArticleOptions):
   try {
     const prior = readBinding(dir, account);
     const article = loadArticle({ ...opts, dir });
+    // Check the actual article under the lock, not a separate preflight read.
+    if (requiredType && article.articleType !== requiredType) throw Error('贴图占位参数仅适用于贴图目录');
     const coverHash = article.coverPath ? fileHash(article.coverPath) : '';
     const local = localVersion(article, coverHash);
     let remote: Article | undefined;

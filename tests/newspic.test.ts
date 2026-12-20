@@ -1,10 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { Drafts } from '../src/drafts.js';
+import { mcpInput } from '../src/server.js';
 import { pull, push } from '../src/sync.js';
-import { callTool } from '../src/tools.js';
+import { callTool, validate } from '../src/tools.js';
 import { Transport } from '../src/transport.js';
 
 const png = Buffer.from(
@@ -91,6 +92,30 @@ it('treats none as no theme in both preview and push, without allowing other lay
   expect(await callTool('draft_preview', { dir, theme: 'none' })).toStrictEqual(preview);
   await expect(push(store, 'wx', { dir, theme: 'none' })).resolves.toMatchObject({ status: 'synced' });
   expect(json).toHaveBeenCalledWith('/cgi-bin/draft/add', { articles: [expected] });
+});
+
+it('accepts MCP picture placeholders without mutating input or changing strict CLI validation', async () => {
+  const { dir, store, json } = fixture();
+  const input = Object.freeze({ dir, cover: '', html: '', md: '', id: '', index: 0, theme: 'none' });
+  const { args, requiredType } = mcpInput('draft_push', input);
+  expect(args).toStrictEqual({ dir, theme: 'none' });
+  expect(requiredType).toBe('newspic');
+  expect(() => validate('draft_push', input)).toThrow('cover 不能为空');
+  validate('draft_push', args);
+  await expect(push(store, 'wx', args, requiredType)).resolves.toMatchObject({ status: 'synced' });
+  expect(json).toHaveBeenCalledWith('/cgi-bin/draft/add', { articles: [expected] });
+});
+
+it('checks the actual directory type before any write or binding change', async () => {
+  const { dir, store, upload, json } = fixture();
+  const { args, requiredType } = mcpInput('draft_push', { dir, cover: '' });
+  validate('draft_push', args);
+  writeFileSync(join(dir, 'draft.json'), JSON.stringify({ title: '图文', content: '正文', cover: 'a.png' }));
+  await expect(push(store, 'wx', args, requiredType)).rejects.toThrow('仅适用于贴图目录');
+  expect(existsSync(join(dir, '.wechat-draft.json'))).toBe(false);
+  expect(existsSync(join(dir, '.wechat-draft.lock'))).toBe(false);
+  expect(upload).not.toHaveBeenCalled();
+  expect(json).not.toHaveBeenCalled();
 });
 
 it('validates the entire package before the first upload', async () => {

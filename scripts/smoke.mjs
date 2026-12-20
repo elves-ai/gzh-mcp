@@ -139,7 +139,7 @@ try {
   // Some MCP clients fill every unused string parameter with an empty string.
   const html = join(cwd, 'post.html');
   writeFileSync(html, '<title>示例</title><p>正文</p>');
-  const blanks = { dir: '', html: '', md: '', cover: '', css: '', title: '', author: '', digest: '' };
+  const blanks = { author: '', cover: '', css: '', digest: '', dir: '', html: '', md: '', title: '' };
   for (const source of [{ dir }, { md, theme: 'warm', cover: image }, { html, title: 'HTML' }]) {
     assert.deepEqual(
       await invoke('draft_preview', { ...blanks, ...source }),
@@ -153,7 +153,12 @@ try {
   copyFileSync(image, join(picDir, 'pic.png'));
   writeFileSync(
     join(picDir, 'draft.json'),
-    JSON.stringify({ article_type: 'newspic', title: '小憩', content: '五分钟。', images: ['pic.png'] }),
+    JSON.stringify({
+      article_type: 'newspic',
+      title: '小憩',
+      content: '五分钟。',
+      images: ['pic.png', { image_media_id: 'existing' }],
+    }),
   );
   const picture = await invoke('draft_preview', { dir: picDir });
   assert.equal(picture.articleType, 'newspic');
@@ -169,7 +174,27 @@ try {
   ]) {
     assert((await client.callTool({ name: 'draft_preview', arguments: args })).isError);
   }
-  assert((await client.callTool({ name: 'draft_push', arguments: { ...blanks, dir } })).isError);
+  const picPush = { ...blanks, dir: picDir, theme: 'none', id: '', index: 0, profile: 'fixture' };
+  for (const args of [
+    { ...blanks, dir },
+    { ...picPush, dir },
+    { ...picPush, dir: '', md },
+    { ...picPush, dir: '', html },
+    { ...picPush, md },
+    { ...picPush, profile: '' },
+    { ...picPush, typo: '' },
+    { ...picPush, id: 'draft1' },
+    { ...picPush, id: ' ' },
+    { ...picPush, index: 1 },
+    { ...picPush, index: '0' },
+    { dir: picDir, index: 0 },
+    { dir: picDir, id: '' },
+    { ...picPush, cover: ' ' },
+    { ...picPush, cover: image },
+    { ...picPush, theme: 'warm' },
+  ]) {
+    assert((await client.callTool({ name: 'draft_push', arguments: args })).isError, JSON.stringify(args));
+  }
   for (const args of [
     { profile: '' },
     { profile: null },
@@ -219,6 +244,19 @@ try {
   await invoke('publish_status', { id: 'publish1' });
   await invoke('publish_delete', { id: 'article1', index: 0 });
   await invoke('draft_delete', { id: 'draft1', title: '改版' });
+  const beforePictures = paths.length;
+  const saved = await invoke('draft_push', picPush);
+  assert.equal(saved.status, 'synced');
+  assert.equal(article.article_type, 'newspic');
+  assert.deepEqual(article.image_info.image_list, [
+    { image_media_id: 'image1' },
+    { image_media_id: 'existing' },
+  ]);
+  assert.deepEqual(await invoke('draft_push', picPush), saved);
+  assert.deepEqual(
+    paths.slice(beforePictures).filter((path) => path !== '/cgi-bin/stable_token'),
+    ['/cgi-bin/material/add_material', '/cgi-bin/draft/add', '/cgi-bin/draft/get', '/cgi-bin/draft/get'],
+  );
   assert.deepEqual(called, new Set(tools.map((t) => t.name)));
   const explicit = new Client({ name: 'explicit', version: '1' });
   try {

@@ -44,7 +44,12 @@ export function validate(name: string, input: unknown): asserts input is Args {
   }
 }
 
-export async function callTool(name: string, args: unknown, defaultProfile?: string): Promise<unknown> {
+export async function callTool(
+  name: string,
+  args: unknown,
+  defaultProfile?: string,
+  requiredType?: 'newspic',
+): Promise<unknown> {
   validate(name, args);
   if (name === 'profile_list') return listProfiles();
   if (name === 'draft_preview') return preview(args);
@@ -66,7 +71,7 @@ export async function callTool(name: string, args: unknown, defaultProfile?: str
     case 'draft_pull':
       return pull(drafts, credentials.appId, { id: args.id!, index }, args.dir!);
     case 'draft_push':
-      return push(drafts, credentials.appId, args);
+      return push(drafts, credentials.appId, args, requiredType);
     default:
       throw Error('未知草稿操作');
   }
