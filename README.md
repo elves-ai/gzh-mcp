@@ -51,7 +51,7 @@ npm run build
 node dist/index.js version
 node dist/index.js draft preview --dir ./post
 npm pack
-npx --offline --yes --package=./elves-ai-gzh-mcp-2.1.0.tgz gzh version
+npx --offline --yes --package=./elves-ai-gzh-mcp-2.1.1.tgz gzh version
 ```
 
 已有 `.tgz` 时可跳过构建，直接在包所在目录运行最后一条命令。MCP 客户端可用 `node` 加构建出的 `dist/index.js` **绝对路径**作为唯一参数。
@@ -59,8 +59,8 @@ npx --offline --yes --package=./elves-ai-gzh-mcp-2.1.0.tgz gzh version
 ### 从 npm 安装（需先确认相应版本已发布）
 
 ```sh
-npx -y @elves-ai/gzh-mcp@2.1.0         # 直接启动 stdio，等待客户端请求
-npm install -g @elves-ai/gzh-mcp@2.1.0  # 或安装 CLI
+npx -y @elves-ai/gzh-mcp@2.1.1         # 直接启动 stdio，等待客户端请求
+npm install -g @elves-ai/gzh-mcp@2.1.1  # 或安装 CLI
 gzh version
 ```
 
@@ -69,7 +69,7 @@ gzh version
 ```json
 {
   "mcpServers": {
-    "gzh": { "command": "npx", "args": ["-y", "@elves-ai/gzh-mcp@2.1.0"] }
+    "gzh": { "command": "npx", "args": ["-y", "@elves-ai/gzh-mcp@2.1.1"] }
   }
 }
 ```
@@ -221,6 +221,7 @@ gzh comment delete --msg-id 123456 --comment-id 789
 }
 ```
 
+- 从 v2.1.1 起，贴图预检和新建时 `theme: "none"`（CLI `--theme none`）与省略主题等效，兼容 DSH 的占位参数。贴图仍不接受其他主题、CSS、自定义封面、作者或摘要。
 - `images` 按顺序放 1–20 张，首图即封面。每项可用同目录 PNG/JPEG 文件名（小于 10,000,000 字节）或同账号永久素材 ID。示例第二项需替换或去掉。推送会新增永久素材，同次推送相同图片只上传一次，不跨目录查重。
 - 标题至多 32 字，正文是非空纯文本（少于 20000 字），不解析 HTML。预览和读取结果的 `html` 字段在贴图模式下为纯文本。两个留言开关默认均为 0；示例允许所有人留言。
 - 仅新建草稿，不发表。回读校验类型、标题、正文、图片 ID 顺序及留言开关。同目录无变化跳过；修改请在微信后台进行，不支持贴图原位更新、转图文或 `pull` 导出。遇到 `pending` 先用 `draft list/get` 和 `material list` 核对，避免重复建稿或上传。

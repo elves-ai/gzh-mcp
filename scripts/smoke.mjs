@@ -147,6 +147,18 @@ try {
     );
   }
   assert.deepEqual(await invoke('draft_preview', { md, theme: '' }), await invoke('draft_preview', { md }));
+  // DSH supplies the enum placeholder 'none' alongside unused string fields.
+  const picDir = join(cwd, '贴图');
+  mkdirSync(picDir);
+  copyFileSync(image, join(picDir, 'pic.png'));
+  writeFileSync(
+    join(picDir, 'draft.json'),
+    JSON.stringify({ article_type: 'newspic', title: '小憩', content: '五分钟。', images: ['pic.png'] }),
+  );
+  const picture = await invoke('draft_preview', { dir: picDir });
+  assert.equal(picture.articleType, 'newspic');
+  assert.deepEqual(await invoke('draft_preview', { ...blanks, dir: picDir, theme: 'none' }), picture);
+  assert.deepEqual(JSON.parse(await cli('draft', 'preview', '--dir', picDir, '--theme', 'none')), picture);
   for (const args of [
     blanks,
     { ...blanks, dir, md },

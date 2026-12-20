@@ -70,6 +70,29 @@ it('previews without credentials or bytes; preserves plain text, comment flags, 
   expect(json.mock.calls.slice(2).every(([path]) => path === '/cgi-bin/draft/get')).toBe(true);
 });
 
+it('treats none as no theme in both preview and push, without allowing other layout options', async () => {
+  const { dir, store, upload, json } = fixture();
+  const preview = await callTool('draft_preview', { dir });
+  for (const options of [
+    { theme: 'clean' },
+    { theme: 'warm' },
+    { theme: 'geek' },
+    { css: 'custom.css' },
+    { cover: 'a.png' },
+    { author: '作者' },
+    { digest: '摘要' },
+  ]) {
+    const input = { dir, theme: 'none', ...options };
+    await expect(callTool('draft_preview', input)).rejects.toThrow('贴图使用首图');
+    await expect(push(store, 'wx', input)).rejects.toThrow('贴图使用首图');
+  }
+  expect(upload).not.toHaveBeenCalled();
+  expect(json).not.toHaveBeenCalled();
+  expect(await callTool('draft_preview', { dir, theme: 'none' })).toStrictEqual(preview);
+  await expect(push(store, 'wx', { dir, theme: 'none' })).resolves.toMatchObject({ status: 'synced' });
+  expect(json).toHaveBeenCalledWith('/cgi-bin/draft/add', { articles: [expected] });
+});
+
 it('validates the entire package before the first upload', async () => {
   const { dir, save, send, upload, json } = fixture();
   symlinkSync(join(dir, 'a.png'), join(dir, 'link.png'));

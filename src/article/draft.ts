@@ -143,7 +143,8 @@ export function readDraft(path: string, options: ArticleOptions): Article {
   }
   const title = first(options.title, data.title);
   if ('article_type' in data) {
-    if (options.cover || options.author || options.digest || options.theme || options.css)
+    const hasTheme = options.theme !== undefined && options.theme !== 'none';
+    if (options.cover || options.author || options.digest || hasTheme || options.css)
       throw Error('贴图使用首图作封面，不接受封面、作者、摘要或排版选项');
     if (
       !title ||
